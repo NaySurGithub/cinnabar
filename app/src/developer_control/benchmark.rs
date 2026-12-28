@@ -17,6 +17,8 @@ pub(super) fn snapshot(world: &mut World) -> Result<Value, String> {
     let camera = cameras.single(world).ok().map(|(camera, projection)| {
         json!({
             "viewport": camera.physical_viewport_size().map(|size| size.to_array()),
+            "vertical_fov_degrees": client_presentation::camera::perspective_ref(projection)
+                .map(|lens| lens.fov.to_degrees()),
             "projection": format!("{projection:?}"),
         })
     });
@@ -26,6 +28,10 @@ pub(super) fn snapshot(world: &mut World) -> Result<Value, String> {
         .user_settings_update()
         .1;
     let video = json!({
+        "configured_fov_degrees": settings.video.horizontal_fov_degrees,
+        "msaa": settings.video.anti_aliasing_samples,
+        "fancy_graphics": settings.video.fancy_graphics,
+        "dynamic_resolution": settings.video.dynamic_resolution,
         "native_video_options": format!("{:?}", settings.video),
         "render_distance": settings.video.render_distance_chunks,
         "render_distance_blocks": usize::from(settings.video.render_distance_chunks) * world::SUB_CHUNK_SIDE,

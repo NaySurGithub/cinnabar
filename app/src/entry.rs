@@ -64,7 +64,9 @@ pub(crate) fn dispatch() {
             if let Err(error) = run(*args) {
                 fail(&error);
             }
-            launcher_host::lifecycle::update::apply_after_exit();
+            if std::env::var_os("CINNABAR_BENCH_NO_UI").is_none() {
+                launcher_host::lifecycle::update::apply_after_exit();
+            }
             diagnostics::console::flush_before_exit();
             crash::announce_exit(0);
         }

@@ -82,6 +82,9 @@ fn ensure(layout: &InstallLayout, prepare: bool) -> Result<Outcome> {
             Outcome::NotNeeded
         });
     }
+    if std::env::var_os("CINNABAR_BENCH_NO_UI").is_some() {
+        bail!("benchmark requires an existing verified install with prepared assets");
+    }
     if cfg!(target_os = "android") {
         // Android's setup activity runs the gate and `prepare_headless` before the game activity
         // starts; a game restored after the process ended can only point back to it.

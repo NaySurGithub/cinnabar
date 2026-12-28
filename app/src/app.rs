@@ -248,6 +248,8 @@ pub(crate) fn configure_client_runtime_frame_systems(app: &mut App) {
 }
 
 pub fn run(args: args::ClientArgs) -> Result<()> {
+    #[cfg(feature = "developer-control")]
+    let measurement = crate::developer_control::measurement::Plan::from_args(&args)?;
     args.validate_replay_mode()?;
     if let Some(path) = &args.replay {
         return replay_startup::run(&args, path);
@@ -772,6 +774,10 @@ pub fn run(args: args::ClientArgs) -> Result<()> {
     crate::modding::configure_from_environment(&mut app);
     #[cfg(feature = "developer-control")]
     crate::developer_control::configure(&mut app);
+    #[cfg(feature = "developer-control")]
+    if let Some(plan) = measurement {
+        plan.install(&mut app);
+    }
     app.add_plugins(client_extensions::ClientExtensionsPlugin);
     crate::server_experiences::configure(&mut app);
     crate::shell_adapters::configure_observations(&mut app);

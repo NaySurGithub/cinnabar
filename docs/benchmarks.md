@@ -287,3 +287,5 @@ Intervals belong to their starting frame, including a stall ending after the rou
 Every attempt retains an outcome receipt; failed attempts must not be replaced by
 successful retries. Logs and raw stage traces remain local and can contain private
 session details. Reports are never uploaded automatically.
+
+For live servers, see the [offscreen benchmark](headless-benchmark.md).

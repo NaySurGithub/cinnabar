@@ -79,6 +79,13 @@ pub fn before_run(assets_overridden: bool, replay: bool) -> Result<bool> {
     if !layout.is_installed() {
         return Ok(true);
     }
+    if std::env::var_os("CINNABAR_BENCH_NO_UI").is_some() {
+        let outcome = first_run::ensure_prepared(&layout)?;
+        if matches!(outcome, first_run::Outcome::Prepared) {
+            crate::app::startup::discard_preloaded();
+        }
+        return Ok(!matches!(outcome, first_run::Outcome::Quit));
+    }
     update::on_next_release(first_run::prepare_next_release);
     update::check_in_background(&layout);
 
@@ -173,7 +180,9 @@ fn seed_settings(layout: &InstallLayout) {
 /// in the crash window once this process exits, else a native alert does. Before startup is
 /// acknowledged that says the game couldn't start, afterwards that it stopped.
 pub fn show_failure(error: &anyhow::Error) {
-    if !launcher_host::desktop::gui_subsystem() {
+    if std::env::var_os("CINNABAR_BENCH_NO_UI").is_some()
+        || !launcher_host::desktop::gui_subsystem()
+    {
         return;
     }
     let stage = if STARTED.load(Ordering::Acquire) {

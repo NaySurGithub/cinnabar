@@ -16,6 +16,7 @@ cinnabar — ",
 Usage: cinnabar [OPTIONS] [PACK.mcpack|PACK.mcaddon|PACK.zip]...
 
 Options:
+  --headless-benchmark <FILE>  Offscreen world-frame report (use scripts/bench.py)
   --address <HOST:PORT>       Directly launch the Go core and join a server
   --socket-dir <PATH>          Override the platform runtime socket directory
   --import-pack <PATH>        Import an optional global resource pack
@@ -52,6 +53,7 @@ pub struct ClientArgs {
     /// Optional upstream address for the fast direct-connect path. Without it
     /// (and without an explicit socket directory) the client opens the menu.
     pub address: Option<String>,
+    pub headless_benchmark: Option<PathBuf>,
     pub socket_dir: PathBuf,
     pub socket_dir_explicit: bool,
     pub assets: Option<PathBuf>,
@@ -96,6 +98,7 @@ impl Default for ClientArgs {
     fn default() -> Self {
         Self {
             address: None,
+            headless_benchmark: None,
             socket_dir: PathBuf::from(".local/run"),
             socket_dir_explicit: false,
             assets: None,
@@ -229,6 +232,11 @@ impl ClientArgs {
 
     /// Rejects developer-only options when this build omits the developer-control feature.
     pub(crate) fn validate_developer_support(&self, available: bool) -> Result<(), ArgsError> {
+        if !available && self.headless_benchmark.is_some() {
+            return Err(ArgsError::DeveloperControlFeatureRequired(
+                "--headless-benchmark",
+            ));
+        }
         if !available && self.fixed_time.is_some() {
             return Err(ArgsError::DeveloperControlFeatureRequired("--fixed-time"));
         }
@@ -270,6 +278,12 @@ impl ClientArgs {
         while let Some(argument) = arguments.next() {
             match argument.to_str() {
                 Some("-h" | "--help") => return Ok(ParseOutcome::Help),
+                Some("--headless-benchmark") => {
+                    parsed.headless_benchmark = Some(PathBuf::from(next_value(
+                        &mut arguments,
+                        "--headless-benchmark",
+                    )?));
+                }
                 Some("--replay") => {
                     parsed.replay = Some(PathBuf::from(next_value(&mut arguments, "--replay")?));
                 }

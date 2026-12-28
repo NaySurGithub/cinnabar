@@ -1,0 +1,54 @@
+name: Headless benchmark for Apple Silicon
+on:
+  workflow_dispatch:
+  push:
+    branches: [bench/headless-parity]
+    paths:
+      - '.github/workflows/benchmark-macos.yml'
+      - 'app/src/**'
+      - 'scripts/bench.py'
+      - 'scripts/test_bench.py'
+permissions:
+  contents: read
+concurrency:
+  group: benchmark-macos-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      CARGO_BUILD_BUILD_DIR: "{workspace-root}/target"
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_RELEASE_DEBUG: "false"
+      CINNABAR_MSA_CLIENT_ID: ${{ vars.CINNABAR_MSA_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s scripts -p test_bench.py
+      - run: rustup toolchain install
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache: false
+      - run: brew install librsvg
+      - name: Build the instrumented client and matching helpers
+        run: |
+          test "$(uname -m)" = arm64
+          make package-binaries PACKAGE_CARGO_FLAGS='--features cinnabar/developer-control,cinnabar/acceptance'
+          target/release/cinnabar --help | grep -F -- --headless-benchmark
+      - name: Assemble a separate benchmark bundle
+        run: |
+          bash packaging/macos/build-app.sh "$RUNNER_TEMP/bench"
+          cp scripts/bench.py docs/headless-benchmark.md "$RUNNER_TEMP/bench/"
+          cd "$RUNNER_TEMP/bench"
+          codesign --force --deep --sign - Cinnabar.app
+          codesign --verify --deep --strict Cinnabar.app
+          tar -czf "$RUNNER_TEMP/cinnabar-benchmark.tar.gz" Cinnabar.app bench.py headless-benchmark.md
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cinnabar-benchmark-${{ github.sha }}-macos-arm64
+          path: ${{ runner.temp }}/cinnabar-benchmark.tar.gz
+          if-no-files-found: error
+          retention-days: 14

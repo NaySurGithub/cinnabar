@@ -12,6 +12,7 @@ mod inventory;
 #[cfg(target_os = "macos")]
 mod macos;
 mod materials;
+pub(crate) mod measurement;
 mod scoreboards;
 mod screen_samples;
 mod state;

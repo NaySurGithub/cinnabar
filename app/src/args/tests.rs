@@ -316,3 +316,19 @@ fn malformed_arguments_are_rejected() {
         Err(ArgsError::Unknown(_))
     ));
 }
+
+#[test]
+fn headless_benchmark_never_falls_back_to_a_visible_client() {
+    let args = ClientArgs {
+        headless_benchmark: Some(PathBuf::from("sample.json")),
+        ..Default::default()
+    };
+    assert!(matches!(
+        args.validate_developer_support(false),
+        Err(ArgsError::DeveloperControlFeatureRequired(
+            "--headless-benchmark"
+        ))
+    ));
+    assert!(args.validate_developer_support(true).is_ok());
+    assert!(ClientArgs::parse_from(["client", "--headless-benchmark"]).is_err());
+}
