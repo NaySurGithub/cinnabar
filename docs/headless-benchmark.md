@@ -12,7 +12,7 @@ From the extracted directory, run the following command.
 ```sh
 python3 bench.py --join nethernet.playhive.com:19132 --size 2940x1846 \
   --warmup 15 --seconds 30 --repeat 3 --frame-stats 1 --timeout 180 \
-  --expect-chunks 10 --expect-fov 110 --out hive-01
+  --expect-chunks 10 --expect-fov 110 --expect-feet 1.5 41 0.5 --expect-msaa 1 --out hive-01
 ```
 
 With a source checkout, use `python3 scripts/bench.py --binary /path/to/cinnabar`
@@ -36,8 +36,9 @@ by elapsed time. The aggregate is the median of independent run rates.
 
 Use 100% render scale with dynamic resolution disabled. The driver checks
 the actual viewport, pacing, projection and scene at both boundaries. Pose
-and angle comparisons round to two decimals. The two optional expectations
-check the negotiated radius and vertical lens angle without changing settings.
+and angle comparisons round to two decimals. Optional expectations
+check the negotiated radius, vertical lens angle, MSAA and player position
+(within 0.02 blocks) without changing settings.
 Compare the raw reports for weather, population and chunk differences.
 A live server can vary even at identical coordinates. For staged routes and
 per-stage traces, use the [resident benchmark](benchmarks.md) in the repository.

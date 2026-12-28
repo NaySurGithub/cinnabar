@@ -9,7 +9,7 @@ import bench
 
 def fixture():
     state = dict(window=dict(hidden=True, physical=[800, 600]),
-                 video=dict(render_scale_percent=100, dynamic_resolution=False),
+                 video=dict(msaa=1, render_scale_percent=100, dynamic_resolution=False),
                  camera=dict(viewport=[800, 600], vertical_fov_degrees=110),
                  scene=dict(columns=317, feet=[1.5, 41, .5], yaw_pitch=[90, 0], dimension=0),
                  pacing=dict(uncapped=True, display_sync=False), app=dict(commit="abc"),
@@ -35,6 +35,11 @@ class Benchmark(unittest.TestCase):
         for seconds, fov in [(2, 110), (1, 90)]:
             with self.assertRaises(ValueError):
                 bench.validate(fixture(), [800, 600], seconds, 10, fov)
+
+    def test_scene_constraints(self):
+        for feet, msaa in [([1.5, 44, .5], 1), ([1.5, 41, .5], 2)]:
+            with self.assertRaises(ValueError):
+                bench.validate(fixture(), [800, 600], 1, feet=feet, msaa=msaa)
 
     def test_pose_change(self):
         report = fixture()

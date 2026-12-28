@@ -13,7 +13,7 @@ import sys
 import tempfile
 
 
-def validate(report, size, seconds, distance=None, fov=None):
+def validate(report, size, seconds, distance=None, fov=None, feet=None, msaa=None):
     if report["schema"] != 1 or report["clock"] != "main_loop_start_to_start_ms":
         raise ValueError("unsupported measurement clock")
     samples = report["intervals_ms"]
@@ -27,6 +27,10 @@ def validate(report, size, seconds, distance=None, fov=None):
                 or state["video"]["dynamic_resolution"] or not state["gpu"]["name"]
                 or state["pacing"]["uncapped"] is not True or state["pacing"]["display_sync"] is not False):
             raise ValueError("invalid viewport, GPU, scale or frame cap")
+        if feet is not None and math.dist(state["scene"]["feet"], feet) > .02:
+            raise ValueError(f"unexpected spawn: {state['scene']['feet']}")
+        if msaa is not None and state["video"]["msaa"] != msaa:
+            raise ValueError("unexpected MSAA sample count")
         blocks = state["render_distance_blocks"]
         if not blocks or not state["scene"]["columns"]:
             raise ValueError("world not loaded")
@@ -77,7 +81,8 @@ def run(args):
                            check=True, timeout=args.timeout)
             report = json.loads(path.read_text())
             path.replace(output)
-        fps = validate(report, size, args.seconds, args.expect_chunks, args.expect_fov)
+        fps = validate(report, size, args.seconds, args.expect_chunks, args.expect_fov,
+                       args.expect_feet, args.expect_msaa)
         if reference is None:
             reference = signature(report["before"])
         if any(signature(report[k]) != reference for k in ("before", "after")):
@@ -109,6 +114,8 @@ def main():
     parser.add_argument("--timeout", type=int, default=180, help="wall clock limit per process")
     parser.add_argument("--expect-chunks", type=int)
     parser.add_argument("--expect-fov", type=float)
+    parser.add_argument("--expect-feet", nargs=3, type=float, metavar=("X", "Y", "Z"))
+    parser.add_argument("--expect-msaa", type=int, choices=(1, 2, 4, 8))
     parser.add_argument("--out", type=Path, required=True, help="new directory")
     args = parser.parse_args()
     if not re.fullmatch(r"[0-9]{2,5}x[0-9]{2,5}", args.size) or not all(
