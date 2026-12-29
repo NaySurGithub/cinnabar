@@ -1,0 +1,29 @@
+name: Benchmark server for Apple Silicon
+on:
+  workflow_dispatch:
+  push:
+    branches: [bench/headless-parity]
+    paths: ['.github/workflows/benchmark-fixture.yml']
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache: false
+      - name: Cross-compile the deterministic local world server
+        working-directory: tools/localserver
+        run: GOWORK=off GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -o bedrock-local-server .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: benchmark-server-macos-arm64
+          path: tools/localserver/bedrock-local-server
+          if-no-files-found: error
+          retention-days: 14
